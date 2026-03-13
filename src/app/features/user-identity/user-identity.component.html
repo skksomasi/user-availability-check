@@ -1,0 +1,189 @@
+<div class="layout">
+  <div class="form-card">
+    <!-- Header -->
+    <div class="form-header">
+      <div class="logo">
+        <div class="logo-mark">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#fff"
+            stroke-width="2.2"
+          >
+            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+            <path d="M2 17l10 5 10-5" />
+            <path d="M2 12l10 5 10-5" />
+          </svg>
+        </div>
+        <span class="logo-text">UserHub</span>
+      </div>
+      <h1 class="form-title">Identity Verification</h1>
+      <p class="form-subtitle">Check username availability and register your identity.</p>
+    </div>
+
+    <!-- Success -->
+    @if (saveSuccess()) {
+      <div class="success-box" role="alert">
+        <div class="success-icon">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
+        <div>
+          <p class="success-title">Identity saved successfully</p>
+          <p class="success-sub">Payload has been logged to the browser console.</p>
+        </div>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate [class.form-hidden]="saveSuccess()">
+      <!-- USERNAME -->
+      <div
+        class="field"
+        [class.has-error]="form.get('username')?.invalid && form.get('username')?.touched"
+      >
+        <label for="username" class="label">Username</label>
+        <div
+          class="input-row"
+          [class.input-focused]="usernameFocused()"
+          [class.input-valid]="form.get('username')?.valid && form.get('username')?.value"
+          [class.input-error]="form.get('username')?.invalid && form.get('username')?.touched"
+        >
+          <span class="prefix">@</span>
+          <input
+            id="username"
+            type="text"
+            formControlName="username"
+            placeholder="your_username"
+            autocomplete="off"
+            (focus)="usernameFocused.set(true)"
+            (blur)="usernameFocused.set(false)"
+          />
+          <div class="suffix">
+            @switch (status$ | async) {
+              @case ('checking') {
+                <span class="spin-ring" aria-label="Checking"></span>
+              }
+              @case ('available') {
+                <span class="pill pill-green">
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  Available
+                </span>
+              }
+              @case ('taken') {
+                <span class="pill pill-red">
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                  Taken
+                </span>
+              }
+              @case ('error') {
+                <span class="pill pill-yellow">
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                  Error
+                </span>
+              }
+            }
+          </div>
+        </div>
+        <div class="hint-text">
+          @switch (status$ | async) {
+            @case ('checking') {
+              <span class="ht-blue">Checking availability…</span>
+            }
+            @case ('available') {
+              <span class="ht-green">This username is available.</span>
+            }
+            @case ('taken') {
+              <span class="ht-red">This username is already taken. Try another.</span>
+            }
+            @case ('error') {
+              <span class="ht-yellow">
+                {{ errorMessage$ | async }}
+                <a
+                  class="link"
+                  (click)="form.get('username')?.updateValueAndValidity()"
+                  href="javascript:void(0)"
+                  >Try again</a
+                >
+              </span>
+            }
+          }
+          @if (form.get('username')?.errors?.['required'] && form.get('username')?.touched) {
+            <span class="ht-red">Username is required.</span>
+          } @else if (
+            form.get('username')?.errors?.['minlength'] && form.get('username')?.touched
+          ) {
+            <span class="ht-red">Must be at least 3 characters.</span>
+          } @else if (form.get('username')?.errors?.['pattern'] && form.get('username')?.touched) {
+            <span class="ht-red">Only letters, numbers and underscores allowed.</span>
+          }
+        </div>
+      </div>
+
+      <!-- SUBMIT -->
+      <button type="submit" class="btn-primary" [disabled]="form.invalid || form.pending">
+        @if (form.pending) {
+          <span class="spin-ring spin-white"></span>
+          Validating…
+        } @else {
+          Verify &amp; Save Identity
+        }
+      </button>
+
+      <p class="terms">
+        By continuing you agree to our
+        <a href="javascript:void(0)" class="link">Terms</a> and
+        <a href="javascript:void(0)" class="link">Privacy Policy</a>.
+      </p>
+    </form>
+
+    <!-- Test chips -->
+    <div class="divider"><span>test usernames</span></div>
+    <div class="chips-row">
+      @for (name of takenExamples; track name) {
+        <button class="chip" type="button" (click)="fillUsername(name)">{{ name }}</button>
+      }
+      <button class="chip chip-free" type="button" (click)="fillUsername('newuser_42')">
+        newuser_42 ✓
+      </button>
+    </div>
+  </div>
+</div>
